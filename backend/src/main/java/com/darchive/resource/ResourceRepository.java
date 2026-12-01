@@ -16,6 +16,9 @@ public class ResourceRepository {
                                String fileUrl, String previewUrl, boolean archived,
                                String uploaderName, boolean mine, String summary) {}
 
+    public record NoteSearchResult(long id, String title, String subjectName, String description,
+                                   String summary, String fileUrl) {}
+
     public record Owner(String fileUrl, Long uploadedBy) {}
 
     public record NewResource(long subjectId, String kind, String title, String description,
@@ -75,6 +78,22 @@ public class ResourceRepository {
                 """)
             .param("me", me).param("kind", kind).param("subject", subjectId)
             .query(ResourceRepository::map).list();
+    }
+
+    public List<NoteSearchResult> findNotesByIds(List<Long> ids) {
+        if (ids.isEmpty()) return List.of();
+        return jdbc.sql("""
+                SELECT r.id, r.title, s.name AS subject_name, r.description, r.summary, r.file_url
+                  FROM resources r
+                  JOIN subjects s ON s.id = r.subject_id
+                 WHERE r.kind = 'note' AND r.id IN (:ids)
+                  ORDER BY s.display_order, r.title
+                """)
+            .param("ids", ids)
+            .query((rs, i) -> new NoteSearchResult(rs.getLong("id"), rs.getString("title"),
+                rs.getString("subject_name"), rs.getString("description"), rs.getString("summary"),
+                rs.getString("file_url")))
+            .list();
     }
 
     /** Throws DuplicateKeyException (same title) or DataIntegrityViolationException (bad subject). */
