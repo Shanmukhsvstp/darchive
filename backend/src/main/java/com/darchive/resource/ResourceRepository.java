@@ -3,20 +3,11 @@ package com.darchive.resource;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
-import java.util.Set;
-import java.util.stream.IntStream;
 
 @Repository
 public class ResourceRepository {
-
-    private static final Set<String> SEARCH_STOP_WORDS = Set.of(
-        "a", "about", "an", "and", "are", "can", "do", "does", "fetch", "find", "for", "from",
-        "get", "give", "i", "in", "is", "it", "me", "my", "note", "notes", "of", "on", "please",
-        "search", "show", "tell", "the", "this", "to", "what", "where", "with", "you");
 
     public record Subject(long id, String code, String name, Integer semester) {}
 
@@ -87,47 +78,6 @@ public class ResourceRepository {
                 """)
             .param("me", me).param("kind", kind).param("subject", subjectId)
             .query(ResourceRepository::map).list();
-    }
-
-    public List<NoteSearchResult> searchNotes(String query) {
-        String literalQuery = query.replace("%", "").replace("_", "").replace("\\", "");
-        if (literalQuery.isBlank()) return List.of();
-        List<String> terms = Arrays.stream(literalQuery.toLowerCase(Locale.ROOT).split("[^\\p{L}\\p{N}]+"))
-            .filter(term -> term.length() > 1 && !SEARCH_STOP_WORDS.contains(term))
-            .distinct()
-            .limit(8)
-            .toList();
-        if (terms.isEmpty()) return List.of();
-
-        String termMatches = IntStream.range(0, terms.size()).mapToObj(index ->
-            "(r.title ILIKE :term" + index + " OR s.name ILIKE :term" + index
-                + " OR COALESCE(r.description, '') ILIKE :term" + index
-                + " OR COALESCE(r.summary, '') ILIKE :term" + index + ")")
-            .collect(java.util.stream.Collectors.joining(" OR "));
-        String titleTermMatches = IntStream.range(0, terms.size()).mapToObj(index ->
-            "r.title ILIKE :term" + index)
-            .collect(java.util.stream.Collectors.joining(" OR "));
-        var statement = jdbc.sql("""
-                SELECT r.id, r.title, s.name AS subject_name, r.description, r.summary, r.file_url
-                  FROM resources r
-                  JOIN subjects s ON s.id = r.subject_id
-                 WHERE r.kind = 'note'
-                   AND ((r.title ILIKE :phrase OR s.name ILIKE :phrase
-                         OR COALESCE(r.description, '') ILIKE :phrase
-                         OR COALESCE(r.summary, '') ILIKE :phrase)
-                        OR (%s))
-                 ORDER BY CASE WHEN r.title ILIKE :phrase THEN 0
-                               WHEN (%s) THEN 1 ELSE 2 END,
-                          r.is_archived, s.display_order, r.title
-                 LIMIT 5
-                """.formatted(termMatches, titleTermMatches))
-            .param("phrase", "%" + literalQuery + "%");
-        for (int i = 0; i < terms.size(); i++)
-            statement.param("term" + i, "%" + terms.get(i) + "%");
-        return statement.query((rs, i) -> new NoteSearchResult(rs.getLong("id"), rs.getString("title"),
-                rs.getString("subject_name"), rs.getString("description"), rs.getString("summary"),
-                rs.getString("file_url")))
-            .list();
     }
 
     public List<NoteSearchResult> findNotesByIds(List<Long> ids) {

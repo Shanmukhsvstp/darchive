@@ -15,6 +15,31 @@ const GREETING = {
     "Hi! I'm your Study Buddy. Ask me to explain a topic, solve a problem, or plan your revision.",
 };
 
+const SEARCH_STOP_WORDS = new Set([
+  "a", "about", "an", "and", "are", "can", "do", "does", "fetch", "find", "for", "from",
+  "get", "give", "i", "in", "is", "it", "me", "my", "note", "notes", "of", "on", "please",
+  "search", "show", "tell", "the", "this", "to", "what", "where", "with", "you",
+]);
+
+function findMatchingNotes(resources, query) {
+  const normalized = query.trim().toLocaleLowerCase();
+  const terms = normalized.split(/[^\p{L}\p{N}]+/u)
+    .filter((term) => term.length > 1 && !SEARCH_STOP_WORDS.has(term));
+  return resources
+    .map((note) => {
+      const searchable = [note.title, note.subjectName, note.description, note.summary]
+        .filter(Boolean)
+        .join(" ")
+        .toLocaleLowerCase();
+      const score = terms.reduce((total, term) => total + (searchable.includes(term) ? 1 : 0), 0);
+      return { note, score, exactMatch: searchable.includes(normalized) };
+    })
+    .filter(({ score, exactMatch }) => exactMatch || score > 0)
+    .sort((a, b) => Number(b.exactMatch) - Number(a.exactMatch) || b.score - a.score)
+    .slice(0, 5)
+    .map(({ note }) => note);
+}
+
 function Chat({ onClose, fullscreen, onFullscreenChange }) {
   const [messages, setMessages] = useState([GREETING]);
   const [input, setInput] = useState("");
@@ -47,7 +72,8 @@ function Chat({ onClose, fullscreen, onFullscreenChange }) {
     setError("");
     setActivity("Searching your notes…");
     try {
-      const notes = await apiFetch(`/api/resources/search?query=${encodeURIComponent(text.slice(0, 200))}`);
+      const resources = await apiFetch("/api/resources?kind=note");
+      const notes = findMatchingNotes(resources, text);
       setActivity(notes.length
         ? `Found ${notes.length} matching note${notes.length === 1 ? "" : "s"}. Thinking…`
         : "No matching notes found. Thinking…");
