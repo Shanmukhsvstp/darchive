@@ -11,8 +11,7 @@ import rehypeKatex from "rehype-katex";
 
 const GREETING = {
   role: "assistant",
-  content:
-    "Hi! I'm your Study Buddy. Ask me to explain a topic, solve a problem, or plan your revision.",
+  content: "Hi! I'm your Study Buddy. I can search note titles, subjects, descriptions, and saved summaries, link matching notes, explain coursework, and format math with LaTeX. I don't automatically read full PDFs.",
 };
 
 const SEARCH_STOP_WORDS = new Set([
