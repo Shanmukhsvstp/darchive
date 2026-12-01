@@ -1,5 +1,6 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import "katex/dist/katex.min.css";
 import NavBar from "@/components/NavBar/NavBar";
 import FloatingTools from "@/components/FloatingTools/FloatingTools";
 

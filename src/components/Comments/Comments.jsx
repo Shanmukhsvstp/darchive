@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { apiFetch, csrfHeaders } from "@/lib/api";
+import "./Comments.css";
 
 export default function Comments({ postId, initialCount, isAdmin }) {
   const [open, setOpen] = useState(false);
@@ -52,37 +53,35 @@ export default function Comments({ postId, initialCount, isAdmin }) {
   }
 
   return (
-    <div>
-      <button type="button" onClick={toggle}>
+    <div className="comments">
+      <button type="button" className="comments-toggle" onClick={toggle}>
         {open ? "Hide comments" : `Comments (${count})`}
       </button>
       {open && (
-        <div>
+        <div className="comments-content">
           {items.map((c) => (
-            <p key={c.id}>
-              <strong>{c.authorName}</strong>: {c.body}{" "}
+            <p key={c.id} className="comment-item">
+              <span><strong>{c.authorName}</strong>: {c.body}</span>
               <small>{new Date(c.createdAt).toLocaleString()}</small>
               {(c.mine || isAdmin) && (
-                <>
-                  {" "}
-                  <button type="button" onClick={() => remove(c.id)}>
-                    x
-                  </button>
-                </>
+                <button type="button" className="comments-delete" onClick={() => remove(c.id)}
+                  aria-label={`Delete comment by ${c.authorName}`} title="Delete comment">
+                  Delete
+                </button>
               )}
             </p>
           ))}
-          <form onSubmit={add}>
+          <form className="comments-form" onSubmit={add}>
             <input
               type="text"
               value={text}
               maxLength={2000}
               placeholder="Write a comment"
               onChange={(e) => setText(e.target.value)}
-            />{" "}
-            <button type="submit">Reply</button>
+            />
+            <button type="submit" disabled={!text.trim()}>Reply</button>
           </form>
-          {error && <p role="alert">{error}</p>}
+          {error && <p className="comments-error" role="alert">{error}</p>}
         </div>
       )}
     </div>
