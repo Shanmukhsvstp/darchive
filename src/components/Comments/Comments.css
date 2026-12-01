@@ -1,0 +1,96 @@
+.comments {
+  margin-top: 0.75rem;
+  color: antiquewhite;
+  font-size: 0.95rem;
+}
+
+.comments button {
+  border: 1px solid goldenrod;
+  border-radius: 8px;
+  padding: 0.35rem 0.7rem;
+  background: #21180d;
+  color: antiquewhite;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.comments button:hover:not(:disabled),
+.comments button:focus-visible {
+  background: goldenrod;
+  color: #111;
+}
+
+.comments button:focus-visible,
+.comments input:focus-visible {
+  outline: 2px solid antiquewhite;
+  outline-offset: 2px;
+}
+
+.comments-content {
+  margin-top: 0.6rem;
+}
+
+.comments .comment-item {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.75rem;
+  margin: 0.5rem 0;
+  padding: 0.75rem;
+  border: 1px solid rgba(218, 165, 32, 0.55);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.comments .comment-item span {
+  flex: 1 1 12rem;
+}
+
+.comments .comment-item small {
+  color: rgba(250, 235, 215, 0.7);
+}
+
+.comments .comments-delete {
+  border-color: #b75a4c;
+  background: #351713;
+  color: #ffd2ca;
+}
+
+.comments .comments-delete:hover:not(:disabled),
+.comments .comments-delete:focus-visible {
+  border-color: #ff8a80;
+  background: #7a2c25;
+  color: #fff3f0;
+}
+
+.comments-form {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.comments-form input {
+  min-width: 0;
+  flex: 1;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid goldenrod;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.45);
+  color: antiquewhite;
+  font: inherit;
+}
+
+.comments-form input::placeholder {
+  color: rgba(250, 235, 215, 0.65);
+}
+
+.comments button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.comments .comments-error {
+  color: #ffd2ca;
+  border-color: #b75a4c;
+}

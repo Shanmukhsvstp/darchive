@@ -65,6 +65,7 @@ export default function ResourceBrowser({ kind, heading, extra }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [preview, setPreview] = useState(null);
+  const [search, setSearch] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -96,9 +97,15 @@ export default function ResourceBrowser({ kind, heading, extra }) {
   }
 
   const canDelete = (r) => r.mine || me?.role === "admin";
-  const current = resources.filter((r) => !r.archived);
-  const archived = resources.filter((r) => r.archived);
+  const normalizedSearch = search.trim().toLocaleLowerCase();
+  const matchesSearch = (r) =>
+    !normalizedSearch ||
+    [r.title, r.subjectName, r.description, r.academicYear, r.summary]
+      .some((value) => value?.toLocaleLowerCase().includes(normalizedSearch));
+  const current = resources.filter((r) => !r.archived && matchesSearch(r));
+  const archived = resources.filter((r) => r.archived && matchesSearch(r));
   const subjectsWithItems = subjects.filter((s) => current.some((r) => r.subjectId === s.id));
+  const visibleResources = [...current, ...archived];
 
   return (
     <div className="notes-root">
@@ -106,12 +113,26 @@ export default function ResourceBrowser({ kind, heading, extra }) {
         <main>
           <h1>{heading}</h1>
           {extra}
+          {kind === "note" && (
+            <label className="notes-search">
+              <span>Search notes</span>
+              <input
+                type="search"
+                value={search}
+                placeholder="Search by title, subject, or description"
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </label>
+          )}
           {error && <p role="alert">{error}</p>}
           {loading && <p>Loading...</p>}
           {!loading && resources.length === 0 && !error && (
             <p>
               Nothing here yet. <Link href="/upload">Be the first to upload.</Link>
             </p>
+          )}
+          {!loading && resources.length > 0 && visibleResources.length === 0 && (
+            <p role="status">No notes match “{search}”. Try another search.</p>
           )}
 
           {subjectsWithItems.map((subject) => (

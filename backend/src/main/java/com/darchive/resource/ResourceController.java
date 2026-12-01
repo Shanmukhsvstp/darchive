@@ -85,6 +85,16 @@ public class ResourceController {
         return repo.resources(currentUser.require(principal).id(), kind, subjectId);
     }
 
+    @GetMapping("/resources/search")
+    public List<ResourceRepository.NoteSearchResult> searchNotes(@AuthenticationPrincipal OidcUser principal,
+                                                                 @RequestParam String query) {
+        currentUser.require(principal);
+        String normalized = query == null ? "" : query.strip();
+        if (normalized.isEmpty() || normalized.length() > 200)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Search query must be 1-200 characters");
+        return repo.searchNotes(normalized);
+    }
+
     /** Upload a file OR share a link. Any signed-in student can contribute. */
     @PostMapping(value = "/resources", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
