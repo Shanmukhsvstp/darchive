@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { apiFetch, csrfHeaders } from "@/lib/api";
 import { describeResource } from "@/lib/fileInfo";
 import PreviewModal from "@/components/PreviewModal/PreviewModal";
+import PdfThumbnail from "@/components/PdfThumbnail/PdfThumbnail";
 import { useMe } from "@/lib/useMe";
 import Link from "next/link";
 
@@ -12,6 +13,15 @@ import Link from "next/link";
 function Thumb({ r }) {
   const info = describeResource(r);
   const [failed, setFailed] = useState(false);
+  if (info.type === "pdf" && !failed) {
+    return (
+      <PdfThumbnail
+        key={r.fileUrl}
+        src={r.fileUrl}
+        title={`${r.subjectName} ${r.title}`}
+      />
+    );
+  }
   if (info.thumb && !failed) {
     return <img src={info.thumb} alt={`${r.subjectName} ${r.title}`} onError={() => setFailed(true)} />;
   }

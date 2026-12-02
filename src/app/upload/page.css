@@ -15,18 +15,31 @@
 
 .upload-card {
   width: 100%;
-  max-width: 34rem;
+  max-width: 42rem;
   background: rgba(0, 0, 0, 0.8);
   border: 0.2rem solid goldenrod;
   border-radius: 20px;
-  padding: 1.5rem;
+  padding: clamp(1.25rem, 4vw, 2rem);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4);
 }
 
-.upload-card h2 { margin-bottom: 1rem; }
+.upload-card h2 {
+  margin-bottom: 0.5rem;
+  color: antiquewhite;
+  font-size: 1.5rem;
+}
+
+.upload-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
 
 .upload-card label {
   display: block;
   margin: 0.8rem 0 0.25rem;
+  color: antiquewhite;
+  font-size: 0.95rem;
 }
 
 .upload-card input[type="text"],
@@ -43,10 +56,122 @@
   font: inherit;
 }
 
+.upload-card textarea {
+  min-height: 5rem;
+  resize: vertical;
+}
+
+.upload-card input[type="text"]:focus-visible,
+.upload-card input[type="url"]:focus-visible,
+.upload-card input[type="number"]:focus-visible,
+.upload-card select:focus-visible,
+.upload-card textarea:focus-visible,
+.upload-card input[type="file"]:focus-visible {
+  outline: 2px solid antiquewhite;
+  outline-offset: 2px;
+}
+
 .upload-card select option { color: black; }
 
 .upload-card .row { display: flex; gap: 1rem; align-items: center; margin-top: 0.8rem; }
 .upload-card .row label { display: inline; margin: 0; }
+.upload-card .row input[type="radio"],
+.upload-card .row input[type="checkbox"] {
+  accent-color: goldenrod;
+}
+
+.upload-file-picker {
+  margin-top: 0.75rem;
+  padding: 1rem;
+  border: 1px dashed goldenrod;
+  border-radius: 12px;
+  background: rgba(218, 165, 32, 0.07);
+}
+
+.upload-file-picker > label:first-child {
+  margin: 0;
+  font-weight: 600;
+}
+
+.upload-file-picker > p {
+  margin: 0.25rem 0 0.75rem;
+  padding: 0;
+  border: 0;
+  color: rgba(250, 235, 215, 0.72);
+  font-size: 0.85rem;
+}
+
+.upload-file-picker input[type="file"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  color: antiquewhite;
+  font: inherit;
+}
+
+.upload-file-picker input[type="file"]::file-selector-button {
+  margin-right: 0.75rem;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid goldenrod;
+  border-radius: 8px;
+  background: #21180d;
+  color: antiquewhite;
+  font: inherit;
+  cursor: pointer;
+}
+
+.upload-file-picker input[type="file"]::file-selector-button:hover {
+  background: goldenrod;
+  color: #111;
+}
+
+.upload-file-picker .upload-file-name {
+  overflow-wrap: anywhere;
+  color: #f2c65d;
+}
+
+.upload-image-order {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(218, 165, 32, 0.45);
+}
+
+.upload-image-order > p {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: rgba(250, 235, 215, 0.72);
+  font-size: 0.85rem;
+}
+
+.upload-card .upload-image-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid rgba(218, 165, 32, 0.2);
+}
+
+.upload-image-row > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.upload-image-row > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.upload-card .upload-image-row input {
+  width: 5rem;
+}
 
 .upload-card button[type="submit"] {
   margin-top: 1.2rem;
@@ -63,3 +188,10 @@
 .upload-card button[disabled] { opacity: 0.6; cursor: wait; }
 .upload-msg-error { color: #ff8a80; margin-top: 0.8rem; }
 .upload-msg-ok { color: #a5d6a7; margin-top: 0.8rem; }
+
+@media (max-width: 520px) {
+  .upload-root { padding: 1rem 0.75rem; }
+  .upload-card { border-radius: 14px; }
+  .upload-card .row { align-items: flex-start; flex-direction: column; }
+  .upload-card .row label { display: flex; align-items: center; gap: 0.5rem; }
+}
