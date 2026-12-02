@@ -63,7 +63,16 @@ export default function PdfThumbnail({ src, title }) {
   }, [src, visible]);
 
   if (failed) {
-    return <span className="thumb-icon-label">{title} (PDF preview unavailable)</span>;
+    return (
+      <div className="pdf-thumb-container">
+        <iframe
+          className="pdf-thumb-frame"
+          src={`${src}#page=1&toolbar=0&navpanes=0`}
+          title={`First page of ${title}`}
+          loading="lazy"
+        />
+      </div>
+    );
   }
   return (
     <div ref={containerRef} className="pdf-thumb-container">

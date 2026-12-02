@@ -19,8 +19,14 @@ export function describeResource(r) {
   if (["png", "jpg", "jpeg"].includes(ext) && internal) {
     return { type: "image", label: "IMG", embed: url, thumb: url, canSummarize: false };
   }
-  if (ext === "pdf" && internal) {
-    return { type: "pdf", label: "PDF", embed: url, thumb: null, canSummarize: true };
+  if (ext === "pdf") {
+    return {
+      type: "pdf",
+      label: "PDF",
+      embed: `${url}#page=1&toolbar=0&navpanes=0`,
+      thumb: null,
+      canSummarize: internal,
+    };
   }
   if (ext === "txt" && internal) {
     return { type: "text", label: "TXT", embed: url, thumb: null, canSummarize: true };
