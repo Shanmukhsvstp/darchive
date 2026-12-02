@@ -56,6 +56,15 @@ public class GeminiClient {
         return Map.of("role", "user", "parts", List.of(document, text));
     }
 
+    /** A user message carrying a supported image plus an instruction. */
+    public static Map<String, Object> imageMessage(byte[] image, String mimeType, String instruction) {
+        Map<String, Object> document = Map.of("inlineData", Map.of(
+            "mimeType", mimeType,
+            "data", Base64.getEncoder().encodeToString(image)));
+        Map<String, Object> text = Map.of("text", instruction);
+        return Map.of("role", "user", "parts", List.of(document, text));
+    }
+
     public String complete(String system, List<Map<String, Object>> messages, int maxTokens) {
         if (apiKey == null || apiKey.isBlank())
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,

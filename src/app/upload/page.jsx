@@ -7,6 +7,48 @@ import { apiFetch, csrfHeaders, API } from "@/lib/api";
 import { useMe } from "@/lib/useMe";
 
 const KIND_PAGE = { note: "/notes", pyq: "/pyqs", lab: "/labs" };
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const IMAGE_EXTENSIONS = /\.(png|jpe?g)$/i;
+
+function isImage(file) {
+  return IMAGE_EXTENSIONS.test(file.name);
+}
+
+async function imagesToPdf(entries, title) {
+  const { PDFDocument } = await import("pdf-lib");
+  const pdf = await PDFDocument.create();
+
+  for (const { file } of [...entries].sort((a, b) => a.order - b.order)) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const image = /\.png$/i.test(file.name)
+      ? await pdf.embedPng(bytes)
+      : await pdf.embedJpg(bytes);
+    const landscape = image.width > image.height;
+    const pageWidth = landscape ? 842 : 595;
+    const pageHeight = landscape ? 595 : 842;
+    const padding = 24;
+    const scale = Math.min(
+      (pageWidth - padding * 2) / image.width,
+      (pageHeight - padding * 2) / image.height,
+    );
+    const width = image.width * scale;
+    const height = image.height * scale;
+    const page = pdf.addPage([pageWidth, pageHeight]);
+    page.drawImage(image, {
+      x: (pageWidth - width) / 2,
+      y: (pageHeight - height) / 2,
+      width,
+      height,
+    });
+  }
+
+  const bytes = await pdf.save();
+  if (bytes.byteLength > MAX_FILE_BYTES) {
+    throw new Error("The combined PDF is over 10 MB. Try fewer or smaller images.");
+  }
+  const safeTitle = title.trim().replace(/[^a-z0-9-_ ]/gi, "").trim() || "study-material";
+  return new File([bytes], `${safeTitle}.pdf`, { type: "application/pdf" });
+}
 
 export default function UploadPage() {
   const me = useMe();
@@ -17,6 +59,8 @@ export default function UploadPage() {
   const [kind, setKind] = useState("note");
   const [source, setSource] = useState("file"); // "file" | "link"
   const [subjectId, setSubjectId] = useState("");
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [selectedImages, setSelectedImages] = useState([]);
 
   const [subMsg, setSubMsg] = useState({ type: "", text: "" });
 
@@ -32,20 +76,88 @@ export default function UploadPage() {
     loadSubjects();
   }, []);
 
+  function chooseFiles(event) {
+    const files = Array.from(event.target.files || []);
+    const imageFiles = files.filter(isImage);
+    if (imageFiles.length > 0) {
+      if (imageFiles.length !== files.length) {
+        window.alert("Please upload images separately from PDFs and other files.");
+        event.target.value = "";
+        setSelectedFile(null);
+        setSelectedImages([]);
+        return;
+      }
+      if (files.length > 20 || files.reduce((total, file) => total + file.size, 0) > MAX_FILE_BYTES) {
+        window.alert("Choose up to 20 images with a combined size of 10 MB or less.");
+        event.target.value = "";
+        setSelectedFile(null);
+        setSelectedImages([]);
+        return;
+      }
+      setSelectedFile(null);
+      setSelectedImages(files.map((file, index) => ({
+        id: `${file.name}-${index}-${file.lastModified}`,
+        file,
+        order: index + 1,
+      })));
+      window.alert("Images are combined into one PDF. Set each page order below before uploading.");
+      return;
+    }
+
+    setSelectedImages([]);
+    if (files.length > 1) {
+      window.alert("Select one PDF or document at a time. Multiple image files are combined into one PDF.");
+      event.target.value = "";
+      setSelectedFile(null);
+      return;
+    }
+    setSelectedFile(files[0] || null);
+  }
+
   async function submitResource(e) {
     e.preventDefault();
     const form = e.currentTarget;
+    if (source === "file" && !selectedFile && selectedImages.length === 0) {
+      setMsg({ type: "error", text: "Choose a file or image pages to upload." });
+      return;
+    }
+    if (selectedImages.length > 0) {
+      const orders = selectedImages.map((image) => image.order);
+      const validOrders = orders.every((order) => Number.isInteger(order) && order >= 1 && order <= orders.length)
+        && new Set(orders).size === orders.length;
+      if (!validOrders) {
+        setMsg({ type: "error", text: `Page order must use each number from 1 to ${orders.length} exactly once.` });
+        return;
+      }
+    }
+
     const data = new FormData(form);
+    const hasUserDescription = Boolean(String(data.get("description") || "").trim());
     data.set("subjectId", subjectId);
     data.set("kind", kind);
     data.set("archived", data.get("archived") ? "true" : "false");
-    if (source === "file") data.delete("fileUrl");
-    else data.delete("file");
+    data.delete("file");
+    setBusy(true);
+    setMsg({ type: "", text: "" });
+    if (source === "file") {
+      data.delete("fileUrl");
+      try {
+        const file = selectedImages.length > 0
+          ? await imagesToPdf(selectedImages, form.elements.title.value)
+          : selectedFile;
+        if (file) data.append("file", file);
+      } catch (error) {
+        setBusy(false);
+        setMsg({ type: "error", text: error.message });
+        return;
+      }
+    } else {
+      data.delete("fileUrl");
+      data.append("fileUrl", form.elements.fileUrl.value);
+    }
     if (kind !== "note") data.delete("unitNumber");
     if (kind !== "pyq") data.delete("academicYear");
 
-    setBusy(true);
-    setMsg({ type: "", text: "" });
     try {
       // Do not set Content-Type: the browser adds the multipart boundary itself.
       const res = await fetch(`${API}/api/resources`, {
@@ -67,7 +179,9 @@ export default function UploadPage() {
         throw new Error(reason);
       }
       form.reset();
-      setMsg({ type: "ok", text: "Uploaded! It now shows on the " + KIND_PAGE[kind].slice(1) + " page." });
+      setSelectedFile(null);
+      setSelectedImages([]);
+      setMsg({ type: "ok", text: `Uploaded! It now shows on the ${KIND_PAGE[kind].slice(1)} page. ${hasUserDescription ? "" : "An AI description was generated."}` });
     } catch (err) {
       setMsg({ type: "error", text: err.message });
     } finally {
@@ -122,7 +236,7 @@ export default function UploadPage() {
           <input id="title" name="title" type="text" maxLength={120} required
             placeholder={kind === "note" ? "Unit 4" : kind === "pyq" ? "SEE 2024-25" : "Lab Manual"} />
 
-          <label htmlFor="description">Description (optional)</label>
+          <label htmlFor="description">Description (optional; leave blank to generate with AI)</label>
           <textarea id="description" name="description" rows={3} maxLength={500} />
 
           {kind === "note" && (
@@ -148,11 +262,37 @@ export default function UploadPage() {
           </div>
 
           {source === "file" ? (
-            <>
-              <label htmlFor="file">File (pdf, ppt, doc, png, jpg, zip, txt - max 10 MB)</label>
+            <div className="upload-file-picker">
+              <label htmlFor="file">Choose a PDF, document, or image pages</label>
+              <p>PDF, PPT, DOC, TXT, PNG or JPG · max 10 MB</p>
               <input id="file" name="file" type="file" required
-                accept=".pdf,.ppt,.pptx,.doc,.docx,.png,.jpg,.jpeg,.zip,.txt" />
-            </>
+                accept=".pdf,.ppt,.pptx,.doc,.docx,.png,.jpg,.jpeg,.zip,.txt"
+                multiple onChange={chooseFiles} />
+              {selectedFile && <p className="upload-file-name">{selectedFile.name}</p>}
+              {selectedImages.length > 0 && (
+                <div className="upload-image-order" aria-label="Image page order">
+                  <strong>{selectedImages.length} images will become one PDF</strong>
+                  <p>Enter a unique page number for each image.</p>
+                  {[...selectedImages].sort((a, b) => a.order - b.order).map((image) => (
+                    <label className="upload-image-row" key={image.id}>
+                      <span>{image.file.name}</span>
+                      <span>
+                        Page
+                        <input type="number" min={1} max={selectedImages.length}
+                          value={image.order}
+                          aria-label={`Page order for ${image.file.name}`}
+                          onChange={(event) => {
+                            const value = event.target.value === "" ? "" : Number(event.target.value);
+                            setSelectedImages((current) => current.map((entry) =>
+                              entry.id === image.id ? { ...entry, order: value } : entry,
+                            ));
+                          }} />
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
           ) : (
             <>
               <label htmlFor="fileUrl">Link (Google Drive, etc.)</label>

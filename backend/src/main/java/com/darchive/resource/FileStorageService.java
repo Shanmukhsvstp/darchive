@@ -32,14 +32,21 @@ public class FileStorageService {
         this.jdbc = jdbc;
     }
 
-    /** Saves the file and returns the URL path the frontend should use. */
-    public String store(MultipartFile file) {
+    public void validate(MultipartFile file) {
         String original = file.getOriginalFilename() == null ? "" : file.getOriginalFilename();
         int dot = original.lastIndexOf('.');
         String ext = dot < 0 ? "" : original.substring(dot + 1).toLowerCase(Locale.ROOT);
         if (!ALLOWED.contains(ext))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                 "Allowed file types: " + String.join(", ", new TreeSet<>(ALLOWED)));
+    }
+
+    /** Saves the file and returns the URL path the frontend should use. */
+    public String store(MultipartFile file) {
+        String original = file.getOriginalFilename() == null ? "" : file.getOriginalFilename();
+        int dot = original.lastIndexOf('.');
+        String ext = dot < 0 ? "" : original.substring(dot + 1).toLowerCase(Locale.ROOT);
+        validate(file);
         String name = UUID.randomUUID() + "." + ext;
         String type = MediaTypeFactory.getMediaType(name).orElse(MediaType.APPLICATION_OCTET_STREAM).toString();
         byte[] data;

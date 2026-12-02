@@ -37,6 +37,13 @@ public class ResourceRepository {
             .list();
     }
 
+    public Optional<String> subjectName(long id) {
+        return jdbc.sql("SELECT name FROM subjects WHERE id = :id")
+            .param("id", id)
+            .query(String.class)
+            .optional();
+    }
+
     /** Throws DuplicateKeyException if the code exists. */
     public Subject createSubject(String code, String name, Integer semester) {
         return jdbc.sql("""

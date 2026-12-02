@@ -172,6 +172,48 @@
   border-radius: 6px;
 }
 
+.notes-root .RCard .pdf-thumb-container {
+  display: block;
+  width: 100%;
+  height: 12rem;
+  border: 2px dashed goldenrod;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.notes-root .RCard .pdf-thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.notes-root .RCard .pdf-thumb-placeholder {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  color: #80600d;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.notes-root .thumb-icon-label {
+  display: flex;
+  min-height: 8rem;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  border: 2px dashed goldenrod;
+  border-radius: 12px;
+  color: goldenrod;
+  text-align: center;
+}
+
 .notes-root .RCard p {
   margin: 0.5rem 0 0;
   border: none;
